@@ -26,7 +26,7 @@ class FastLineDetectorImpl : public FastLineDetector
                 double _canny_th1 = 50.0, double _canny_th2 = 50.0, int _canny_aperture_size = 3,
                 bool _do_merge = false);
 
-        void detect(InputArray image, OutputArray lines) CV_OVERRIDE;
+        void detect(InputArray image, OutputArray _lines_all, OutputArray _lines_merged) CV_OVERRIDE;
 
         void drawSegments(InputOutputArray image, InputArray lines, bool draw_arrow = false, Scalar linecolor = Scalar(0, 0, 255), int linethickness = 1) CV_OVERRIDE;
 
