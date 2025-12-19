@@ -51,7 +51,7 @@ class FastLineDetectorImpl : public FastLineDetector
 
         void extractSegments(const std::vector<Point2i>& points, std::vector<SEGMENT>& segments);
 
-        void lineDetection(const Mat& src, std::vector<SEGMENT>& segments_all);
+        void lineDetection(const Mat& src, std::vector<SEGMENT>& segments_all, std::vector<SEGMENT>& segments_merged);
 
         void pointInboardTest(const Size srcSize, Point2i& pt);
 
