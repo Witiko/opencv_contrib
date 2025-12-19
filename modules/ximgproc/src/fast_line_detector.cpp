@@ -84,23 +84,32 @@ FastLineDetectorImpl::FastLineDetectorImpl(int _length_threshold, float _distanc
             _canny_th1 > 0 && _canny_th2 > 0 && _canny_aperture_size >= 0);
 }
 
-void FastLineDetectorImpl::detect(InputArray _image, OutputArray _lines)
+void FastLineDetectorImpl::detect(InputArray _image, OutputArray _lines_all, OutputArray _lines_merged)
 {
     CV_INSTRUMENT_REGION();
 
     Mat image = _image.getMat();
     CV_Assert(!image.empty() && image.type() == CV_8UC1);
 
-    std::vector<Vec4f> lines;
-    std::vector<SEGMENT> segments;
-    lineDetection(image, segments);
-    for(size_t i = 0; i < segments.size(); ++i)
+    std::vector<Vec4f> lines_all;
+    std::vector<Vec4f> lines_merged;
+    std::vector<SEGMENT> segments_all;
+    std::vector<SEGMENT> segments_merged;
+    lineDetection(image, segments_all, segments_merged);
+    for(size_t i = 0; i < segments_all.size(); ++i)
     {
-        const SEGMENT seg = segments[i];
+        const SEGMENT seg = segments_all[i];
         Vec4f line(seg.x1, seg.y1, seg.x2, seg.y2);
-        lines.push_back(line);
+        lines_all.push_back(line);
     }
-    Mat(lines).copyTo(_lines);
+    for(size_t i = 0; i < segments_merged.size(); ++i)
+    {
+        const SEGMENT seg = segments_merged[i];
+        Vec4f line(seg.x1, seg.y1, seg.x2, seg.y2);
+        lines_merged.push_back(line);
+    }
+    Mat(lines_all).copyTo(_lines_all);
+    Mat(lines_merged).copyTo(_lines_merged);
 }
 
 void FastLineDetectorImpl::drawSegments(InputOutputArray image, InputArray lines, bool draw_arrow, Scalar linecolor, int linethickness)
@@ -517,13 +526,13 @@ bool FastLineDetectorImpl::getPointChain(const Mat& img, Point pt,
     return false;
 }
 
-void FastLineDetectorImpl::lineDetection(const Mat& src, std::vector<SEGMENT>& segments_all)
+void FastLineDetectorImpl::lineDetection(const Mat& src, std::vector<SEGMENT>& segments_all, std::vector<SEGMENT>& segments_merged)
 {
     int r, c;
     imageheight=src.rows; imagewidth=src.cols;
 
     std::vector<Point2i> points;
-    std::vector<SEGMENT> segments, segments_tmp;
+    std::vector<SEGMENT> segments;
     Mat canny;
     if (canny_aperture_size == 0)
     {
@@ -573,10 +582,9 @@ void FastLineDetectorImpl::lineDetection(const Mat& src, std::vector<SEGMENT>& s
             {
                 seg = segments[i];
                 additionalOperationsOnSegment(src, seg);
-                if(!do_merge) {
-                    segments_all.push_back(seg);
-                } else {
-                    segments_tmp.push_back(seg);
+                segments_all.push_back(seg);
+                if(do_merge) {
+                    segments_merged.push_back(seg);
                 }
             }
             points.clear();
@@ -587,21 +595,21 @@ void FastLineDetectorImpl::lineDetection(const Mat& src, std::vector<SEGMENT>& s
         return;
 
     bool is_merged = false;
-    int ith = (int)segments_tmp.size() - 1;
+    int ith = (int)segments_merged.size() - 1;
     int jth = ith - 1;
     while(ith > 1 || jth >= 0)
     {
-        seg1 = segments_tmp[ith];
-        seg2 = segments_tmp[jth];
+        seg1 = segments_merged[ith];
+        seg2 = segments_merged[jth];
         SEGMENT seg_merged;
         is_merged = mergeSegments(seg1, seg2, seg_merged);
         if(is_merged == true)
         {
             seg2 = seg_merged;
             additionalOperationsOnSegment(src, seg2);
-            std::vector<SEGMENT>::iterator it = segments_tmp.begin() + ith;
+            std::vector<SEGMENT>::iterator it = segments_merged.begin() + ith;
             *it = seg2;
-            segments_tmp.erase(segments_tmp.begin()+jth);
+            segments_merged.erase(segments_merged.begin()+jth);
             ith--;
             jth = ith - 1;
         }
@@ -614,7 +622,6 @@ void FastLineDetectorImpl::lineDetection(const Mat& src, std::vector<SEGMENT>& s
             jth = ith - 1;
         }
     }
-    segments_all = segments_tmp;
 }
 
 inline void FastLineDetectorImpl::getAngle(SEGMENT& seg)

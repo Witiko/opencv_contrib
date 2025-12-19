@@ -36,12 +36,14 @@ public:
       @param image A grayscale (CV_8UC1) input image. If only a roi needs to be
       selected, use: `fld_ptr-\>detect(image(roi), lines, ...);
       lines += Scalar(roi.x, roi.y, roi.x, roi.y);`
-      @param lines A vector of Vec4f elements specifying the beginning
+      @param lines_all A vector of Vec4f elements specifying the beginning
       and ending point of a line.  Where Vec4f is (x1, y1, x2, y2), point
       1 is the start, point 2 - end. Returned lines are directed so that the
       brighter side is on their left.
+      @param lines_merged Merged lines in the same format as lines_all. Empty
+      when do_merge is false.
       */
-    CV_WRAP virtual void detect(InputArray image, OutputArray lines) = 0;
+    CV_WRAP virtual void detect(InputArray image, OutputArray lines_all, OutputArray lines_merged) = 0;
 
     /** @brief Draws the line segments on a given image.
       @param image The image, where the lines will be drawn. Should be bigger
